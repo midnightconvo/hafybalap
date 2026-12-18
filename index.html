@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balap Piksel Cilik</title>
+<meta name="claude:search" content="Game balap mobil piksel 2D untuk anak-anak yang dimainkan di browser. Pemain memilih satu dari tiga mobil dan warnanya (hijau, hitam, biru muda), lalu menahan tombol GAS dan REM untuk menyalip empat mobil lain sampai garis finish dan mendapat tulisan Champion. Tampilan retro 8-bit dengan pegunungan bersalju, jalan raya, spidometer, dan pedal besar yang mudah ditekan di layar sentuh.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcf33,#101a4a);--ink:light-dark(#1b1b2f,#f3f4ff);--box:#2341c7;--edge:#101a5c;--acc:#ff4b4b;--go:#2fbf4a;--px:'Press Start 2P',monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:980px;margin:0 auto;padding:16px 12px 28px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font:400 clamp(16px,3.4vw,26px)/1.3 var(--px);margin:0}
+.mute{background:var(--box);color:#fff;border:3px solid var(--edge);border-radius:10px;padding:8px 12px;font:400 10px var(--px);min-height:44px}
+.box{background:var(--box);border:4px solid var(--edge);border-radius:18px;padding:10px;box-shadow:0 8px 0 var(--edge)}
+.tip{font-size:15px;margin:12px 4px 2px;color:#e7ecff}
+</style>
+<div class="wrap">
+<header><h1>Balap Piksel Cilik</h1><button class="mute" id="mute" aria-pressed="false">Suara: ON</button></header>
+<div class="box">
+
+<style>
+#menu{background:linear-gradient(#7fd0ff,#c9eeff);border-radius:10px;padding:clamp(12px,3vw,24px);color:#1b1b2f}
+#menu.off{display:none}
+#menu h2{font:400 clamp(11px,2.2vw,15px)/1.5 var(--px);margin:0 0 12px}
+.big{display:block;width:100%;max-width:440px;margin:0 auto 18px;aspect-ratio:64/26;image-rendering:pixelated}
+.cars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:20px}
+.car{background:#fff;border:4px solid #1b1b2f;border-radius:12px;padding:8px 6px;text-align:center;color:#1b1b2f;transition:transform .15s}
+.car canvas{display:block;width:100%;aspect-ratio:40/18;image-rendering:pixelated}
+.car b{display:block;font:400 clamp(8px,1.7vw,12px)/1.5 var(--px);margin-top:6px}
+.car span{display:block;font-size:14px;line-height:1.3}
+.car[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 4px #ffd23f;transform:translateY(-4px)}
+.cols{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px}
+.col{display:flex;align-items:center;gap:8px;background:#fff;border:4px solid #1b1b2f;border-radius:999px;padding:6px 16px 6px 6px;min-height:48px;color:#1b1b2f;font-weight:900}
+.col i{width:30px;height:30px;border-radius:50%;border:3px solid #1b1b2f}
+.col[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 4px #ffd23f}
+.places{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:22px}
+.place{background:#fff;border:4px solid #1b1b2f;border-radius:12px;padding:6px;color:#1b1b2f;font-weight:900;font-size:14px;line-height:1.3;transition:transform .15s}
+.place canvas{display:block;width:100%;aspect-ratio:3/1;image-rendering:pixelated;border-radius:6px;margin-bottom:6px}
+.place[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 4px #ffd23f;transform:translateY(-4px)}
+.start{display:block;width:100%;background:var(--acc);color:#fff;border:4px solid #1b1b2f;border-radius:14px;padding:18px;font:400 clamp(14px,3vw,20px) var(--px);box-shadow:0 6px 0 #1b1b2f;text-shadow:3px 3px 0 rgba(0,0,0,.35)}
+.start:active{transform:translateY(4px);box-shadow:0 2px 0 #1b1b2f}
+</style>
+<section id="menu" aria-label="Pilih mobil">
+  <canvas class="big" id="preview" width="64" height="26" role="img" aria-label="Pratinjau mobil pilihan"></canvas>
+  <h2>1. Pilih mobilmu</h2>
+  <div class="cars" id="cars"></div>
+  <h2>2. Pilih warnanya</h2>
+  <div class="cols" id="cols"></div>
+  <h2>3. Pilih tempat balapan</h2>
+  <div class="places" id="places"></div>
+  <button class="start" id="start">MULAI BALAP!</button>
+</section>
+
+<style>
+#race{position:relative;display:none}
+#race.on{display:block}
+#cv{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border-radius:10px;background:#7fd0ff}
+.hud{position:absolute;inset:0;pointer-events:none;font-family:var(--px);color:#fff;text-shadow:2px 2px 0 #000}
+.pos{position:absolute;left:3%;top:4%;font-size:clamp(9px,2vw,16px);background:rgba(0,0,0,.45);padding:6px 8px;border-radius:6px}
+.next{position:absolute;left:3%;top:17%;font-size:clamp(7px,1.3vw,11px);background:rgba(0,0,0,.35);padding:4px 6px;border-radius:5px}
+.prog{position:absolute;left:30%;right:22%;top:7%;height:10px;background:rgba(0,0,0,.45);border:2px solid #000;border-radius:6px}
+.prog i{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid #000}
+.prog .me{width:16px;height:16px;margin:-8px 0 0 -8px;border-color:#fff;z-index:2}
+.prog .flag{right:-8px;top:-8px;margin:0;width:12px;height:22px;border-radius:2px;background:repeating-conic-gradient(#000 0 25%,#fff 0 50%) 0 0/6px 6px}
+.msg{position:absolute;left:0;right:0;top:30%;text-align:center;font-size:clamp(13px,3.4vw,28px);line-height:1.4;padding:0 8px}
+.msg.count{font-size:clamp(40px,11vw,96px);top:22%;color:#ffd23f;text-shadow:4px 4px 0 #b3261e,7px 7px 0 #000}
+.pop{animation:pop .45s ease-out}
+@keyframes pop{from{transform:scale(1.8);opacity:0}to{transform:scale(1);opacity:1}}
+.end{position:absolute;inset:0;display:none;place-items:center;pointer-events:auto;padding:8px}
+.end.on{display:grid}
+.card{background:rgba(16,26,92,.88);border:4px solid #000;border-radius:14px;padding:clamp(12px,3vw,24px);text-align:center;color:#fff;max-width:92%}
+.card canvas{width:clamp(44px,9vw,72px);aspect-ratio:1;image-rendering:pixelated}
+.card h2{font:400 clamp(22px,6.5vw,58px)/1.2 var(--px);color:#ffd23f;text-shadow:4px 4px 0 #b3261e,7px 7px 0 #000;margin:6px 0 10px;animation:bob 1s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-6px) scale(1.04)}}
+.card p{font:400 clamp(9px,1.8vw,13px)/1.7 var(--px);margin:0 0 14px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.row button{background:#ffd23f;color:#1b1b2f;border:4px solid #000;border-radius:12px;padding:12px 16px;min-height:48px;font:400 clamp(9px,1.8vw,13px) var(--px);box-shadow:0 5px 0 #000}
+.row button+button{background:#fff}
+</style>
+<section id="race" aria-label="Arena balap">
+  <canvas id="cv" width="384" height="216" role="img" aria-label="Jalan raya piksel dengan mobilmu dan mobil lawan"></canvas>
+  <div class="hud">
+    <div class="pos" id="pos">POSISI 5/5</div>
+    <div class="next" id="next"></div>
+    <div class="prog" id="prog"></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div class="end" id="end">
+    <div class="card">
+      <canvas id="trophy" width="12" height="12" role="img" aria-label="Piala"></canvas>
+      <h2 id="endT">CHAMPION!</h2>
+      <p id="endP"></p>
+      <div class="row"><button id="again">MAIN LAGI</button><button id="change">GANTI MOBIL</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.pedals{display:none;grid-template-columns:1fr minmax(64px,.7fr) 1.3fr;gap:12px;margin-top:14px}
+.lanes{display:grid;gap:8px}
+.lane{touch-action:none;user-select:none;-webkit-user-select:none;background:#ffd23f;color:#1b1b2f;border:4px solid #000;border-radius:14px;font:400 clamp(14px,3vw,22px) var(--px);box-shadow:0 5px 0 #000;min-height:44px}
+.lane:active{transform:translateY(4px);box-shadow:0 1px 0 #000}
+.pedals.on{display:grid}
+.pedal{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:4px solid #000;border-radius:16px;min-height:clamp(80px,16vw,124px);font:400 clamp(16px,3.6vw,28px) var(--px);color:#fff;box-shadow:0 8px 0 #000;text-shadow:3px 3px 0 rgba(0,0,0,.45);background-image:repeating-linear-gradient(0deg,rgba(0,0,0,.18) 0 6px,transparent 6px 14px)}
+.rem{background-color:var(--acc)}
+.gas{background-color:var(--go)}
+.pedal.down{transform:translateY(6px);box-shadow:0 2px 0 #000;filter:brightness(1.12)}
+</style>
+<div class="pedals" id="pedals">
+  <button class="pedal rem" id="rem" aria-label="Rem, tahan untuk memperlambat">REM</button>
+  <div class="lanes"><button class="lane" id="up" aria-label="Pindah jalur ke atas">▲</button><button class="lane" id="down" aria-label="Pindah jalur ke bawah">▼</button></div>
+  <button class="pedal gas" id="gas" aria-label="Gas, tahan untuk melaju">GAS</button>
+</div>
+<p class="tip">Tahan <b>GAS</b> untuk melaju, <b>REM</b> untuk pelan-pelan, dan <b>▲ ▼</b> untuk pindah jalur. Hati-hati, kalau menabrak permainan selesai! Di keyboard: panah kanan atau spasi = gas, panah kiri = rem, panah atas/bawah = pindah jalur.</p>
+</div>
+</div>
+
+<script>
+{
+const W = 384, H = 216, TRACK = 12000, MAXV = 6, ROAD = 129, LANE = 15, PLANE = 2, PX = 64;
+const r = (s, n) => s.repeat(n);
+const SPR = {
+  kilat: { name: 'Si Kilat', desc: 'Mobil sport ramping', cy: 9, wx: [5, 25], rows: [
+    '..........KKKKKKKK.............',
+    '........KWWWWWWWWWK............',
+    '......KBWWWWWKWWWWWBK..........',
+    '..KKKBBBBBBBBBBBBBBBBBKKKKK....',
+    '.KLLLLLLLLLLLLLLLLLLLLLLLLLLLK.',
+    'RBBBBBBBBBBBBBBBBBBBBBBBBBBBBBY',
+    'RBBDDDBBBBBBBBBBBBBBBBBBDDDBBBY',
+    '.KB.....BBBBBBBBBBBBBBB.....BK.',
+    '..K.....KKKKKKKKKKKKKKK.....K..'] },
+  tangguh: { name: 'Si Tangguh', desc: 'Jip kotak pemberani', cy: 10, wx: [7, 23], rows: [
+    '....KKKKKKKKKKKKKKKKKKK......',
+    '...KBBBBBBBBBBBBBBBBBBBK.....',
+    '...KBWWWWWKBWWWWWWKBWWWK.....',
+    '...KBWWWWWKBWWWWWWKBWWWWK....',
+    '...KBWWWWWKBWWWWWWKBWWWWWK...',
+    'RKKBBBBBBBBBBBBBBBBBBBBBBBKKK',
+    'RBLLLLLLLLLLLLLLLLLLLLLLLLLLY',
+    'RBBBBBBBBBBBBBBBBBBBBBBBBBBBY',
+    'KBDDB.....BBBBBBBBBBB.....BDK',
+    '.KK........KKKKKKKKK.......K.'] },
+  mungil: { name: 'Si Mungil', desc: 'Mobil bulat lucu', cy: 10, wx: [6, 19], rows: [
+    '........KKKKKKKK.........',
+    '......KBBBBBBBBBK........',
+    '.....KBWWWWKWWWWBK.......',
+    '....KBWWWWWKWWWWWBK......',
+    '...KBBBBBBBBBBBBBBBK.....',
+    '..KLLLLLLLLLLLLLLLLLKK...',
+    '.RBBBBBBBBBBBBBBBBBBBBBK.',
+    '.RBBBBBBBBBBBBBBBBBBBBBY.',
+    '..KB....BBBBBBBBB....BK..',
+    '...K....KKKKKKKKK....K...'] },
+  truk: { cy: 10, wx: [5, 12, 36], rows: [
+    r('K', 29) + r('.', 13),
+    'K' + r('C', 27) + 'K' + r('.', 13),
+    'K' + r('C', 27) + 'K' + '..KKKKKKK....',
+    'K' + r('B', 27) + 'K' + '.KBBBBBBBK...',
+    'K' + r('C', 27) + 'K' + '.KBWWWWWBBK..',
+    'K' + r('C', 27) + 'K' + 'KKBWWWWWWBBK.',
+    'K' + r('C', 27) + 'K' + 'KBBBBBBBBBBBK',
+    'K' + r('B', 27) + 'K' + 'KBBBBBBBBBBBY',
+    'K' + r('D', 27) + 'K' + 'KBBBBBBBBBBBY',
+    'R' + r('K', 41)] },
+  tronton: { cy: 9, wx: [5, 12, 19, 45, 52, 61], rows: [
+    r('K', 46) + r('.', 20),
+    'K' + r('C', 44) + 'K' + r('.', 9) + 'KKKKKKK....',
+    'K' + r('B', 44) + 'K' + r('.', 8) + 'KBBBBBBBK...',
+    'K' + r('C', 44) + 'K' + r('.', 8) + 'KBWWWWWBBK..',
+    'K' + r('C', 44) + 'K' + r('.', 8) + 'KBWWWWWWBBK.',
+    'K' + r('C', 44) + 'K' + r('.', 7) + 'KBBBBBBBBBBBK',
+    'K' + r('B', 44) + 'K' + r('.', 7) + 'KBBBBBBBBBBBY',
+    'K' + r('D', 44) + 'K' + r('K', 7) + 'KBBBBBBBBBBBY',
+    'R' + r('K', 65)] },
+  motor: { cy: 9, wx: [4, 12], rows: [
+    '.......BBB......',
+    '......BBBWW.....',
+    '.......BBB......',
+    '......SSS.......',
+    '.....SSSSS......',
+    '.....SSSSSS.....',
+    '....JJJJSSK.....',
+    '...KDDDDJJKK....',
+    '..RKDDDDDDDDDY..',
+    '...KK.....KK....'] }
+};
+Object.values(SPR).forEach((s) => { s.w = Math.max(...s.rows.map((x) => x.length)); });
+const PICK = ['kilat', 'tangguh', 'mungil'];
+const COLORS = [{ id: 'hijau', name: 'Hijau', c: '#35b84a' }, { id: 'hitam', name: 'Hitam', c: '#2b2b36' }, { id: 'biru', name: 'Biru Muda', c: '#7fd3f7' }];
+const OPP = [
+  { c: '#e8453c', t: 'kilat', x: 500, top: 3.8, lane: 1 },
+  { c: '#f5c33b', t: 'mungil', x: 1100, top: 3.7, lane: 3 },
+  { c: '#f08a2c', t: 'tangguh', x: 1700, top: 3.6, lane: 0 },
+  { c: '#9b5de5', t: 'kilat', x: 2300, top: 3.4, lane: 4 },
+  { c: '#ff7eb6', t: 'mungil', x: 2900, top: 3.3, lane: 1 },
+  { c: '#f2f2f2', t: 'tangguh', x: 3500, top: 3.1, lane: 3 },
+  { c: '#a0522d', t: 'kilat', x: 4100, top: 2.9, lane: 0 }
+];
+const LANES = [0, 1, 2, 3, 4];
+const TT = [
+  { t: 'truk', c: ['#2f6fdf', '#e8453c', '#2fa36b'], v: [2.2, 2.7] },
+  { t: 'tronton', c: ['#f08a2c', '#555b6e', '#2341c7'], v: [1.8, 2.3] },
+  { t: 'motor', c: ['#e8453c', '#ffd23f', '#2fbf4a', '#9b5de5'], v: [6.4, 7.0], behind: true }
+];
+const $ = (id) => document.getElementById(id);
+const cv = $('cv'), g = cv.getContext('2d');
+g.imageSmoothingEnabled = false;
+
+/* ---------- warna & sprite ---------- */
+function shade(hex, f) {
+  const n = parseInt(hex.slice(1), 16), ch = [n >> 16, (n >> 8) & 255, n & 255];
+  const m = (v) => Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f);
+  return 'rgb(' + ch.map(m).join(',') + ')';
+}
+function pal(c) { return { B: c, D: shade(c, -0.4), L: shade(c, 0.35), K: '#17171f', W: '#bfe9ff', R: '#ff3b3b', Y: '#fff27a', C: '#f1ede2', S: '#f7f7f7', J: '#3355cc' }; }
+const cache = {};
+function body(type, color) {
+  const key = type + color;
+  if (cache[key]) return cache[key];
+  const s = SPR[type], p = pal(color), w = Math.max(...s.rows.map((r) => r.length));
+  const c = document.createElement('canvas'); c.width = w; c.height = s.rows.length;
+  const x = c.getContext('2d');
+  s.rows.forEach((r, j) => { for (let i = 0; i < r.length; i++) { const k = r[i]; if (k !== '.') { x.fillStyle = p[k]; x.fillRect(i, j, 1, 1); } } });
+  return (cache[key] = c);
+}
+function wheel(ctx, cx, cy, a) {
+  ctx.fillStyle = '#17171f';
+  for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (dx * dx + dy * dy <= 10) ctx.fillRect(cx + dx, cy + dy, 1, 1);
+  ctx.fillStyle = '#9aa0ad'; ctx.fillRect(cx - 1, cy - 1, 3, 3);
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + Math.round(Math.cos(a) * 1.4), cy + Math.round(Math.sin(a) * 1.4), 1, 1);
+}
+function drawCar(ctx, type, color, x, yb, a) {
+  const s = SPR[type], top = Math.round(yb - (s.cy + 3)); x = Math.round(x);
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(x + 1, yb, s.rows[4].length - 2, 1);
+  s.wx.forEach((wx) => wheel(ctx, x + wx, top + s.cy, a));
+  ctx.drawImage(body(type, color), x, top);
+}
+const TROPHY = ['.GGGGGGGGGG.', 'GGYYYYYYYYGG', 'G.YYYYYYYY.G', 'G.YYYWYYYY.G', '.GYYYWYYYYG.', '...YYYYYY...', '....YYYY....', '.....YY.....', '.....YY.....', '...YYYYYY...', '..DDDDDDDD..', '..DDDDDDDD..'];
+{ const t = $('trophy').getContext('2d'), P = { G: '#f0a800', Y: '#ffd23f', W: '#fff7c2', D: '#8a5a2b' };
+  TROPHY.forEach((r, j) => [...r].forEach((k, i) => { if (k !== '.') { t.fillStyle = P[k]; t.fillRect(i, j, 1, 1); } })); }
+
+/* ---------- menu ---------- */
+const THEME_LIST = [{ id: 'gunung', name: 'Pegunungan' }, { id: 'kota', name: 'Kalibata City' }, { id: 'sekolah', name: 'Sekolah Anak Hebat' }];
+let pick = { type: 'kilat', color: COLORS[0].c, theme: 'gunung' };
+$('cars').innerHTML = PICK.map((k) => '<button class="car" data-id="' + k + '" aria-pressed="false"><canvas width="40" height="18"></canvas><b>' + SPR[k].name + '</b><span>' + SPR[k].desc + '</span></button>').join('');
+$('cols').innerHTML = COLORS.map((c) => '<button class="col" data-c="' + c.c + '" aria-pressed="false"><i style="background:' + c.c + '"></i>' + c.name + '</button>').join('');
+$('places').innerHTML = THEME_LIST.map((t) => '<button class="place" data-th="' + t.id + '" aria-pressed="false"><canvas width="192" height="64"></canvas>' + t.name + '</button>').join('');
+function paintMenu() {
+  document.querySelectorAll('.car').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.id === pick.type));
+    const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingEnabled = false; c.clearRect(0, 0, 40, 18);
+    const s = SPR[b.dataset.id]; drawCar(c, b.dataset.id, pick.color, Math.round((40 - s.rows[4].length) / 2), 16, 0);
+  });
+  document.querySelectorAll('.col').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === pick.color)));
+  document.querySelectorAll('.place').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.th === pick.theme)));
+}
+function paintPlaces() {
+  const keep = cam;
+  document.querySelectorAll('.place').forEach((b) => {
+    cam = 0; scenery(b.dataset.th);
+    const c = b.querySelector('canvas').getContext('2d'); c.imageSmoothingEnabled = false;
+    c.drawImage(cv, 0, 0, W, 128, 0, 0, 192, 64);
+  });
+  cam = keep;
+}
+document.querySelectorAll('.car').forEach((b) => b.addEventListener('click', () => { pick.type = b.dataset.id; paintMenu(); beep(660, 0.08); }));
+document.querySelectorAll('.col').forEach((b) => b.addEventListener('click', () => { pick.color = b.dataset.c; paintMenu(); beep(880, 0.08); }));
+document.querySelectorAll('.place').forEach((b) => b.addEventListener('click', () => { pick.theme = b.dataset.th; paintMenu(); beep(740, 0.08); }));
+const pv = $('preview').getContext('2d'); pv.imageSmoothingEnabled = false;
+function drawPreview(t) {
+  pv.fillStyle = '#9fdcff'; pv.fillRect(0, 0, 64, 26);
+  pv.fillStyle = '#50535c'; pv.fillRect(0, 19, 64, 7);
+  const s = SPR[pick.type]; drawCar(pv, pick.type, pick.color, Math.round((64 - s.rows[4].length) / 2), 22, t / 120);
+}
+
+/* ---------- suara ---------- */
+let AC = null, master = null, eng = null, muted = false;
+function audioInit() {
+  if (AC) { AC.resume && AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = muted ? 0 : 0.5; master.connect(AC.destination);
+    const o = AC.createOscillator(), f = AC.createBiquadFilter(), gn = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 50; f.type = 'lowpass'; f.frequency.value = 520; gn.gain.value = 0;
+    o.connect(f); f.connect(gn); gn.connect(master); o.start(); eng = { o, gn };
+  } catch (e) { AC = null; }
+}
+function beep(freq, dur, type, vol, when) {
+  if (!AC) return;
+  const t = AC.currentTime + (when || 0), o = AC.createOscillator(), gn = AC.createGain();
+  o.type = type || 'square'; o.frequency.value = freq;
+  gn.gain.setValueAtTime(vol || 0.12, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(gn); gn.connect(master); o.start(t); o.stop(t + dur + 0.05);
+}
+$('mute').addEventListener('click', () => {
+  muted = !muted; $('mute').textContent = muted ? 'Suara: OFF' : 'Suara: ON'; $('mute').setAttribute('aria-pressed', String(muted));
+  if (master) master.gain.value = muted ? 0 : 0.5;
+});
+
+/* ---------- kontrol ---------- */
+let gas = false, brake = false;
+function bindPedal(el, set) {
+  const on = (e) => { e.preventDefault(); set(true); el.classList.add('down'); try { el.setPointerCapture(e.pointerId); } catch (_) {} };
+  const off = () => { set(false); el.classList.remove('down'); };
+  el.addEventListener('pointerdown', on);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((t) => el.addEventListener(t, off));
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+bindPedal($('gas'), (v) => { gas = v; });
+bindPedal($('rem'), (v) => { brake = v; });
+function steer(d) {
+  if (mode !== 'race') return;
+  const l = P.lane + d; if (l < 0 || l > 4) return;
+  P.lane = l; beep(520 + d * 60, 0.06);
+}
+$('up').addEventListener('pointerdown', (e) => { e.preventDefault(); steer(-1); });
+$('down').addEventListener('pointerdown', (e) => { e.preventDefault(); steer(1); });
+['up', 'down'].forEach((id) => $(id).addEventListener('contextmenu', (e) => e.preventDefault()));
+const GK = ['ArrowRight', 'Space', 'KeyD'], BK = ['ArrowLeft', 'KeyA'];
+addEventListener('keydown', (e) => {
+  if (mode === 'menu' || mode === 'done') return;
+  if (GK.includes(e.code)) { gas = true; $('gas').classList.add('down'); e.preventDefault(); }
+  if (BK.includes(e.code)) { brake = true; $('rem').classList.add('down'); e.preventDefault(); }
+  if (e.code === 'ArrowUp' || e.code === 'KeyW') { e.preventDefault(); if (!e.repeat) steer(-1); }
+  if (e.code === 'ArrowDown' || e.code === 'KeyS') { e.preventDefault(); if (!e.repeat) steer(1); }
+});
+addEventListener('keyup', (e) => {
+  if (GK.includes(e.code)) { gas = false; $('gas').classList.remove('down'); }
+  if (BK.includes(e.code)) { brake = false; $('rem').classList.remove('down'); }
+});
+addEventListener('blur', () => { gas = brake = false; document.querySelectorAll('.pedal').forEach((p) => p.classList.remove('down')); });
+
+/* ---------- balapan ---------- */
+let traffic = [], spawnAt = 0, sparks = [], shake = 0;
+let mode = 'menu', P = null, opps = [], cam = 0, t0 = 0, lastK = -1, rank = 5, order = [], puffs = [], confetti = [], raceStart = 0, msgTimer = 0, wheelA = 0;
+const msg = $('msg');
+function say(text, ms, big) {
+  msg.textContent = text; msg.className = 'msg' + (big ? ' count' : '');
+  void msg.offsetWidth; msg.classList.add('pop');
+  clearTimeout(msgTimer); if (ms) msgTimer = setTimeout(() => { msg.textContent = ''; }, ms);
+}
+function setupRace() {
+  P = { x: 0, v: 0, lane: PLANE, y: PLANE, t: pick.type, c: pick.color, w: SPR[pick.type].w, done: false };
+  opps = OPP.map((o, i) => ({ ...o, y: o.lane, w: SPR[o.t].w, v: 0, ph: i * 1.7, done: false }));
+  traffic = []; spawnAt = 0; sparks = []; shake = 0;
+  order = []; puffs = []; confetti = []; rank = opps.length + 1; cam = P.x - PX;
+  $('prog').innerHTML = opps.map((o) => '<i style="background:' + o.c + '"></i>').join('') + '<i class="me" style="background:' + P.c + '"></i><i class="flag"></i>';
+  $('end').classList.remove('on'); msg.textContent = ''; $('next').textContent = '';
+}
+function startRace() {
+  audioInit(); setupRace();
+  $('menu').classList.add('off'); $('race').classList.add('on'); $('pedals').classList.add('on');
+  mode = 'count'; t0 = performance.now(); lastK = -1;
+  $('race').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+$('start').addEventListener('click', startRace);
+$('again').addEventListener('click', startRace);
+$('change').addEventListener('click', () => {
+  mode = 'menu'; $('menu').classList.remove('off'); $('race').classList.remove('on'); $('pedals').classList.remove('on'); paintMenu(); paintPlaces();
+});
+function finish(ent, now) { if (ent.done) return; ent.done = true; order.push(ent); if (ent === P) endRace(now); }
+function endRace(now) {
+  mode = 'finish'; gas = brake = false;
+  const place = order.indexOf(P) + 1, secs = ((now - raceStart) / 1000).toFixed(1).replace('.', ',');
+  setTimeout(() => {
+    mode = 'done';
+    if (place === 1) {
+      $('endT').textContent = 'CHAMPION!'; $('trophy').hidden = false;
+      $('endP').textContent = 'Juara 1! Waktumu ' + secs + ' detik. Hebat sekali!';
+      [523, 659, 784, 1047, 784, 1047].forEach((f, i) => beep(f, 0.22, 'square', 0.12, i * 0.14));
+      for (let i = 0; i < 140; i++) confetti.push({ x: Math.random() * W, y: -Math.random() * H, vy: 0.6 + Math.random() * 1.2, vx: Math.random() - 0.5, c: ['#ffd23f', '#ff4b4b', '#2fbf4a', '#7fd3f7', '#ffffff', '#9b5de5'][i % 6] });
+    } else {
+      $('endT').textContent = 'FINISH!'; $('trophy').hidden = true;
+      $('endP').textContent = 'Kamu juara ' + place + ' (' + secs + ' detik). Ayo coba lagi jadi Champion!';
+      [523, 440, 523].forEach((f, i) => beep(f, 0.2, 'square', 0.1, i * 0.16));
+    }
+    $('end').classList.add('on');
+  }, 900);
+}
+const KIND = { truk: 'truk', tronton: 'tronton', motor: 'motor' };
+function crash(o) {
+  mode = 'crash'; gas = brake = false; P.v = 0; o.v = 0; o.stop = true; shake = 22;
+  document.querySelectorAll('.pedal').forEach((p) => p.classList.remove('down'));
+  const cx = Math.max(P.x, o.x) + 2, cy = ROAD + LANE * P.y + 6;
+  for (let i = 0; i < 26; i++) { const a = Math.random() * Math.PI * 2, s = 0.6 + Math.random() * 1.8; sparks.push({ x: cx, y: cy, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 0.6, life: 30 + Math.random() * 20 }); }
+  say('BRAKK!', 1000, true);
+  beep(180, 0.35, 'sawtooth', 0.22); beep(90, 0.5, 'square', 0.16, 0.05); beep(60, 0.4, 'square', 0.12, 0.2);
+  const what = KIND[o.t] || 'mobil lawan';
+  setTimeout(() => {
+    mode = 'done';
+    $('endT').textContent = 'TABRAKAN!'; $('trophy').hidden = true;
+    $('endP').textContent = 'Ups, mobilmu menabrak ' + what + '. Hati-hati saat pindah jalur dan jaga jarak ya. Ayo coba lagi!';
+    $('end').classList.add('on');
+  }, 1300);
+}
+
+/* ---------- pemandangan ---------- */
+const PK1 = [34, 50, 28, 58, 40, 30, 54, 38, 46], PK2 = [18, 28, 14, 30, 22, 16, 26, 20];
+function peak(x, per, arr) { const p = x / per, i = Math.floor(p), f = p - i; return arr[((i % arr.length) + arr.length) % arr.length] * (1 - Math.abs(f - 0.5) * 2); }
+const hash = (i) => { const s = Math.sin(i * 127.1) * 43758.5; return s - Math.floor(s); };
+function rect(c, x, y, w, h) { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); }
+function text(s, x, y, c) { g.fillStyle = c; g.font = '8px "Press Start 2P", monospace'; g.textAlign = 'center'; g.textBaseline = 'top'; g.fillText(s, Math.round(x), y); }
+function layer(f, per, fn) { const o = cam * f, i0 = Math.floor((o - 320) / per); for (let i = i0; i * per - o < W + 40; i++) fn(Math.round(i * per - o), i); }
+function pine(sx, b) { [1, 3, 3, 5, 5, 7, 7].forEach((w, j) => rect('#2e7d3a', sx - (w >> 1), b - 9 + j, w, 1)); rect('#6b4226', sx, b - 2, 1, 2); }
+function roundTree(sx, b) { rect('#6b4226', sx, b - 5, 2, 5); rect('#2e7d3a', sx - 4, b - 13, 10, 9); rect('#4fb85a', sx - 3, b - 15, 8, 4); rect('#3f9b48', sx - 5, b - 11, 12, 4); }
+function sky() {
+  [['#5fb8f0', 0, 30], ['#77c5f4', 30, 26], ['#91d2f7', 56, 24], ['#acdefa', 80, 40]].forEach((b) => rect(b[0], 0, b[1], W, b[2]));
+  rect('#fff3a8', 300, 14, 12, 12); rect('#fff3a8', 298, 16, 16, 8); rect('#ffffff', 302, 16, 6, 4);
+  for (let i = 0; i < 6; i++) {
+    const cx = ((i * 97 - cam * 0.04) % 480 + 480) % 480 - 60, cy = 14 + (i % 3) * 14;
+    rect('#ffffff', cx, cy, 26, 6); rect('#ffffff', cx + 6, cy - 4, 14, 4); rect('#e3f3ff', cx, cy + 5, 26, 1);
+  }
+}
+const THEMES = {
+  gunung() {
+    for (let sx = 0; sx < W; sx++) {
+      const h1 = 6 + Math.round(peak(sx + cam * 0.06, 96, PK1)), y1 = 112 - h1;
+      rect('#86a6d6', sx, y1, 1, h1); if (h1 > 30) rect('#f4f8ff', sx, y1, 1, Math.round((h1 - 30) * 0.45) + 1);
+      const h2 = 4 + Math.round(peak(sx + 40 + cam * 0.14, 64, PK2)), y2 = 117 - h2;
+      rect('#527fb8', sx, y2, 1, h2); if (h2 > 24) rect('#eef5ff', sx, y2, 1, Math.round((h2 - 24) * 0.5) + 1);
+      const wx = sx + cam * 0.32, h3 = 5 + Math.round(3 * Math.sin(wx / 23) + 2 * Math.sin(wx / 9));
+      rect('#3f9b48', sx, 120 - h3, 1, h3);
+    }
+    layer(0.45, 26, (sx, i) => { if (hash(i) >= 0.35) pine(sx + Math.round(hash(i + 9) * 10), 118); });
+  },
+  kota() {
+    for (let sx = 0; sx < W; sx++) { const b = Math.floor((sx + cam * 0.05) / 12), h = 18 + Math.floor(hash(b) * 30); rect('#aec3df', sx, 112 - h, 1, h); }
+    const TC = ['#f2e2c4', '#e9b8a5', '#bcd7ea', '#d8d4e6'];
+    layer(0.18, 84, (sx, i) => {
+      const w = 46 + Math.floor(hash(i) * 18), h = 52 + Math.floor(hash(i + 3) * 30), top = 118 - h, c = TC[((i % 4) + 4) % 4];
+      rect(shade(c, -0.35), sx - 1, top - 1, w + 2, h + 1); rect(c, sx, top, w, h); rect(shade(c, -0.12), sx + w - 6, top, 6, h);
+      rect('#8a8f9c', sx + 6, top - 6, 8, 5); rect('#6d7280', sx + 8, top - 1, 1, 1);
+      for (let y = top + 5; y < 114; y += 6) for (let x = 4; x < w - 9; x += 5) rect(hash(i * 31 + x * 7 + y) > 0.82 ? '#ffe27a' : '#5d7fa6', sx + x, y, 2, 3);
+    });
+    layer(0.45, 46, (sx, i) => { if (hash(i + 2) > 0.45) roundTree(sx, 118); });
+    layer(0.45, 560, (sx) => {
+      rect('#6d7280', sx + 12, 80, 3, 38); rect('#6d7280', sx + 103, 80, 3, 38);
+      rect('#ffffff', sx, 64, 118, 18); rect('#c8452f', sx + 2, 66, 114, 14);
+      text('KALIBATA CITY', sx + 59, 69, '#ffffff');
+    });
+    layer(1, 96, (sx) => { rect('#7b808c', sx, 94, 2, 26); rect('#7b808c', sx - 5, 93, 9, 2); rect('#fff3a8', sx - 4, 95, 7, 1); });
+  },
+  sekolah() {
+    for (let sx = 0; sx < W; sx++) { const wx = sx + cam * 0.06, h = 16 + Math.round(6 * Math.sin(wx / 40) + 4 * Math.sin(wx / 17)); rect('#9fd08a', sx, 112 - h, 1, h); }
+    layer(0.22, 440, (sx, i) => {
+      const bw = 250, mid = sx + bw / 2, wave = Math.round(Math.sin(performance.now() / 250 + i));
+      rect('#c9ccd4', sx - 28, 34, 2, 84); rect('#9aa0ad', sx - 29, 32, 4, 2);
+      rect('#e8453c', sx - 26, 35 + wave, 14, 4); rect('#ffffff', sx - 26, 39 + wave, 14, 4);
+      for (let k = 0; k < 10; k++) rect(k % 3 === 0 ? '#a8361f' : '#c8452f', sx - 6 + (9 - k), 58 + k, bw + 12 - 2 * (9 - k), 1);
+      rect('#f6e7c8', sx, 68, bw, 50); rect('#e3cfa6', sx, 92, bw, 2); rect('#d9c299', sx, 116, bw, 2);
+      for (let x = sx + 10; x < sx + bw - 14; x += 22) {
+        if (Math.abs(x + 6 - mid) < 18) continue;
+        [73, 98].forEach((y) => { rect('#7a5a3a', x - 1, y, 14, 12); rect('#8fc3e8', x, y + 1, 12, 10); rect('#7a5a3a', x + 5, y + 1, 1, 10); });
+      }
+      rect('#8a5a2b', mid - 8, 99, 16, 19); rect('#6b4226', mid, 99, 1, 19);
+      rect('#7b808c', mid - 60, 50, 2, 10); rect('#7b808c', mid + 58, 50, 2, 10);
+      rect('#ffffff', mid - 80, 40, 160, 14); rect('#2e7d3a', mid - 78, 42, 156, 10);
+      text('SEKOLAH ANAK HEBAT', mid, 43, '#ffffff');
+    });
+    layer(0.4, 50, (sx, i) => { if (hash(i) > 0.4) roundTree(sx, 118); });
+  }
+};
+function ground() {
+  rect('#62c65a', 0, 118, W, 9);
+  rect('#d7dbe3', 0, 121, W, 2); rect('#9aa0ad', 0, 123, W, 1);
+  for (let x = -((cam % 16) + 16) % 16; x < W; x += 16) rect('#8b919c', x, 121, 2, 6);
+  rect('#50535c', 0, 127, W, 79);
+  rect('#f2f2f2', 0, 127, W, 2); rect('#f2f2f2', 0, 204, W, 2);
+  rect('#55b84f', 0, 206, W, 10);
+  for (let x = -((cam % 10) + 10) % 10; x < W; x += 10) rect('#3f9b48', x, 208 + ((x >> 2) & 3), 2, 2);
+}
+function scenery(th) { sky(); THEMES[th](); ground(); }
+function gate(wx, label) {
+  const sx = Math.round(wx - cam); if (sx < -40 || sx > W + 40) return;
+  for (let y = 129; y < 204; y += 3) for (let c = 0; c < 2; c++) rect(((((y - 129) / 3) | 0) + c) % 2 ? '#ffffff' : '#111111', sx + c * 3, y, 3, 3);
+  rect('#9aa0ad', sx + 2, 92, 2, 36);
+  rect('#111111', sx - 26, 91, 58, 14); rect(label === 'FINISH' ? '#e8453c' : '#2341c7', sx - 25, 92, 56, 12);
+  text(label, sx + 3, 94, '#ffffff');
+}
+function gauge(v) {
+  const cx = 352, cy = 32, r = 22;
+  g.fillStyle = '#111'; g.beginPath(); g.arc(cx, cy, r + 2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#1f2233'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  for (let i = 0; i <= 6; i++) { const a = Math.PI * 0.75 + i * Math.PI * 0.25; rect(i >= 5 ? '#ff4b4b' : '#ffffff', cx + Math.cos(a) * (r - 4) - 1, cy + Math.sin(a) * (r - 4) - 1, 2, 2); }
+  const a = Math.PI * 0.75 + (v / MAXV) * Math.PI * 1.5;
+  g.strokeStyle = '#ff4b4b'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a) * (r - 6), cy + Math.sin(a) * (r - 6)); g.stroke();
+  rect('#cccccc', cx - 2, cy - 2, 4, 4);
+  text(String(Math.round(v * 30)), cx, cy + 8, '#ffffff');
+  g.fillStyle = '#111'; g.fillRect(cx - 20, cy + 26, 40, 10); text('KM/J', cx, cy + 27, '#ffd23f');
+}
+
+/* ---------- lalu lintas & pindah lajur ---------- */
+const others = () => opps.concat(traffic, P ? [P] : []);
+const onLane = (e, l) => e.lane === l || Math.abs(e.y - l) < 0.9;
+function free(l, x0, x1, self) { return !others().some((o) => o !== self && onLane(o, l) && o.x < x1 && o.x + o.w > x0); }
+function drive(e, want, dt, now) {
+  if (e.stop) { e.v = 0; return; }
+  let L = null, gap = 1e9;
+  for (const o of others()) { if (o === e || !onLane(o, e.lane) || o.x <= e.x) continue; const d = o.x - (e.x + e.w); if (d < gap) { gap = d; L = o; } }
+  let target = want;
+  if (L && gap < 140 && L.v < want - 0.2) {
+    if (Math.abs(e.y - e.lane) < 0.05 && now > (e.cool || 0)) {
+      for (const l of [e.lane - 1, e.lane + 1]) if (LANES.includes(l) && free(l, e.x - 60, e.x + e.w + 90, e)) { e.lane = l; e.cool = now + 1500; break; }
+    }
+    if (gap < 120) target = Math.min(want, L.v + Math.max(0, gap - 14) * 0.03);
+  }
+  e.v += Math.sign(target - e.v) * Math.min(Math.abs(target - e.v), (target < e.v ? 0.16 : 0.05) * dt);
+  e.v = Math.max(0, e.v); e.x += e.v * dt;
+  e.y += Math.sign(e.lane - e.y) * Math.min(Math.abs(e.lane - e.y), 0.035 * dt);
+}
+function spawnTraffic(now) {
+  if (now < spawnAt || now - raceStart < 2500) return;
+  spawnAt = now + 700 + Math.random() * 900;
+  traffic = traffic.filter((e) => e.stop || (e.x > cam - 400 && e.x < cam + 1800));
+  if (traffic.length >= 7) return;
+  const k = TT[Math.random() < 0.35 ? 2 : Math.random() < 0.5 ? 0 : 1], w = SPR[k.t].w;
+  const x = k.behind ? cam - w - 30 : cam + W + 40 + Math.random() * 260;
+  if (x > TRACK - 150) return;
+  const ok = LANES.filter((l) => free(l, x - 90, x + w + 90, null));
+  if (!ok.length) return;
+  const l = ok[Math.floor(Math.random() * ok.length)], v = k.v[0] + Math.random() * (k.v[1] - k.v[0]);
+  traffic.push({ t: k.t, c: k.c[Math.floor(Math.random() * k.c.length)], x, v, top: v, lane: l, y: l, w });
+}
+function checkHit() {
+  for (const o of opps.concat(traffic)) {
+    if (Math.abs(o.y - P.y) >= 0.6 || P.x >= o.x + o.w - 3 || P.x + P.w - 3 <= o.x) continue;
+    const steady = Math.abs(P.y - P.lane) < 0.05 && Math.abs(o.y - o.lane) < 0.05;
+    if (steady && o.x + o.w / 2 < P.x + P.w / 2) { o.x = P.x - o.w - 2; o.v = Math.min(o.v, P.v * 0.9); continue; }
+    crash(o); return;
+  }
+}
+
+/* ---------- loop ---------- */
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(50, now - last) / 16.67; last = now;
+  if (mode === 'menu') { drawPreview(now); requestAnimationFrame(frame); return; }
+  if (mode === 'count') {
+    const k = Math.floor((now - t0) / 900);
+    if (k !== lastK) {
+      lastK = k;
+      if (k < 3) { say(String(3 - k), 0, true); beep(440, 0.18); }
+      else { say('GO!', 900, true); beep(880, 0.4); mode = 'race'; raceStart = now; setTimeout(() => { if (mode === 'race') say('Kejar mobil di depan!', 1800); }, 950); }
+    }
+  }
+  if (mode === 'race') {
+    if (gas) P.v += 0.07 * dt * (1 - (P.v / MAXV) * 0.55); else P.v -= 0.02 * dt;
+    if (brake) P.v -= 0.18 * dt;
+  } else if (mode === 'crash') P.v = 0;
+  else if (mode === 'finish' || mode === 'done') P.v -= 0.08 * dt;
+  P.v = Math.max(0, Math.min(MAXV, P.v));
+  if (mode !== 'count') {
+    P.x += P.v * dt;
+    P.y += Math.sign(P.lane - P.y) * Math.min(Math.abs(P.lane - P.y), 0.09 * dt);
+    opps.forEach((o) => {
+      drive(o, o.done ? 0.8 : o.top + 0.2 * Math.sin(now / 900 + o.ph), dt, now);
+      if (o.x >= TRACK) finish(o, now);
+    });
+    traffic.forEach((e) => drive(e, e.top, dt, now));
+    spawnTraffic(now);
+    if (mode === 'race') checkHit();
+    if (mode === 'race' && P.x >= TRACK) finish(P, now);
+  }
+  if (mode === 'race') {
+    const r = 1 + opps.filter((o) => o.x > P.x).length;
+    if (r < rank) { say(r === 1 ? 'Juara 1! Terus ke FINISH!' : 'Menyalip! Posisi ' + r, 1500); beep(660, 0.1); beep(990, 0.14, 'square', 0.12, 0.09); }
+    rank = r;
+    let near = 1e9;
+    opps.concat(traffic).forEach((o) => { if (onLane(o, P.lane) && o.x > P.x && o.v < P.v) near = Math.min(near, o.x - (P.x + P.w)); });
+    const ahead = opps.filter((o) => o.x > P.x).sort((a, b) => a.x - b.x)[0];
+    $('next').textContent = near < 200 ? 'AWAS! Pindah jalur atau rem!' : ahead ? (ahead.x - P.x > 300 ? 'Mobil di depan: ' + Math.round((ahead.x - P.x) / 10) + ' m' : 'Salip dia!') : 'FINISH: ' + Math.max(0, Math.round((TRACK - P.x) / 10)) + ' m';
+    $('next').style.background = near < 200 ? '#e8453c' : '';
+    if (gas && Math.random() < 0.25 * dt) puffs.push({ x: P.x - 1, y: ROAD + LANE * P.y + 8, life: 18 });
+  } else if (mode !== 'count') $('next').style.background = '';
+  $('pos').textContent = 'POSISI ' + (P.done ? order.indexOf(P) + 1 : rank) + '/' + (opps.length + 1);
+  const bar = $('prog').children;
+  opps.forEach((o, i) => { bar[i].style.left = Math.min(100, (o.x / TRACK) * 100) + '%'; });
+  bar[opps.length].style.left = Math.min(100, (P.x / TRACK) * 100) + '%';
+  if (eng) {
+    eng.o.frequency.setTargetAtTime(45 + P.v * 22 + (gas ? 12 : 0), AC.currentTime, 0.06);
+    eng.gn.gain.setTargetAtTime(mode === 'done' || mode === 'crash' ? 0 : 0.05 + P.v * 0.006, AC.currentTime, 0.1);
+  }
+  cam = P.x - PX; wheelA += P.v * 0.35 * dt;
+  if (shake > 0) { shake -= dt; g.setTransform(1, 0, 0, 1, Math.round((Math.random() - 0.5) * 6), Math.round((Math.random() - 0.5) * 4)); }
+  scenery(pick.theme);
+  gate(80, 'START'); gate(TRACK, 'FINISH');
+  puffs.forEach((p) => { p.life -= dt; p.x -= 0.4 * dt; p.y -= 0.3 * dt; });
+  puffs = puffs.filter((p) => p.life > 0);
+  puffs.forEach((p) => { g.globalAlpha = p.life / 26 * 0.5; rect('#d9dde6', p.x - cam, p.y, 3, 3); });
+  g.globalAlpha = 1;
+  const ents = opps.concat(traffic, [P]).sort((a, b) => a.y - b.y);
+  ents.forEach((e) => {
+    const sx = e.x - cam; if (sx < -(SPR[e.t].w + 10) || sx > W + 10) return;
+    drawCar(g, e.t, e.c, sx, Math.round(ROAD + LANE * e.y + 13), e === P ? wheelA : e.x * 0.35);
+  });
+  sparks.forEach((s) => { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; s.vy += 0.05 * dt; });
+  sparks = sparks.filter((s) => s.life > 0);
+  sparks.forEach((s) => rect(s.life > 20 ? '#ffd23f' : '#ff8a3d', s.x - cam, s.y, 2, 2));
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  gauge(P.v);
+  confetti.forEach((c) => { c.y += c.vy * dt; c.x += c.vx * dt; if (c.y > H) { c.y = -4; c.x = Math.random() * W; } rect(c.c, c.x, c.y, 2, 3); });
+  requestAnimationFrame(frame);
+}
+paintMenu(); paintPlaces();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(paintPlaces);
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
