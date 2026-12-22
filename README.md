@@ -8,6 +8,8 @@ Game balap mobil piksel 2D untuk anak-anak. Cukup buka di browser, tanpa login, 
 - Tahan **GAS** untuk melaju, **REM** untuk pelan-pelan, **▲ ▼** untuk pindah jalur.
 - Salip semua mobil lawan sampai finish untuk jadi **CHAMPION**. Hati-hati, kalau menabrak, permainan selesai.
 - Keyboard: panah kanan atau spasi = gas, panah kiri = rem, panah atas/bawah = pindah jalur.
+- Di HP, game paling enak dimainkan **landscape** (HP dimiringkan): layar game jadi besar di tengah, tombol ▲ ▼ dan REM di kiri, GAS di kanan. Di Android, game otomatis masuk mode layar penuh saat balapan dimulai.
+- Di jalan ada lalu lintas: truk, tronton, mobil box, pikap, minibus, mobil biasa, dan sesekali motor.
 
 ## Isi repo
 
